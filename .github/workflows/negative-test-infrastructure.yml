@@ -1,0 +1,40 @@
+name: Negative tests - review infrastructure
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/negative-test-infrastructure.yml'
+      - '.github/workflows/negative-decision.yml'
+      - '.github/workflows/telemetry-contract.yml'
+      - '.github/workflows/telemetry-review.yml'
+      - '.github/workflows/negative-checkbox-*.yml'
+      - 'tools/telemetry-contract/**'
+      - 'tools/negative-checkbox/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the collector and review workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: tools/telemetry-contract/go.mod
+          cache: false
+      - name: Test the Go scanner and comparison
+        working-directory: tools/telemetry-contract
+        env:
+          GOWORK: 'off'
+        run: go test ./...
+      - name: Test report validation and approval methods
+        working-directory: tools/telemetry-contract
+        run: python3 -m unittest discover -p 'test_*.py'
+      - name: Test checkbox decisions
+        working-directory: tools/negative-checkbox
+        run: python3 -m unittest discover -p 'test_*.py'

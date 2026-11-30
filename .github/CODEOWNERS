@@ -1,1 +1,8 @@
 doctests/* @dmaier-redislabs
+
+# Review changes to the demo collector, its trusted verifier and their workflows.
+/tools/telemetry-contract/ @ofekshenawa
+/tools/negative-checkbox/ @ofekshenawa
+/.github/workflows/telemetry-*.yml @ofekshenawa
+/.github/workflows/negative-*.yml @ofekshenawa
+/.github/CODEOWNERS @ofekshenawa
