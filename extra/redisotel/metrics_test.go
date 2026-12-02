@@ -97,10 +97,22 @@ func TestReportPoolStatsUsage(t *testing.T) {
 						}
 
 						usage := make(map[string]int64)
+						var sawTotal bool
 						var hits int64
 						for _, sm := range rm.ScopeMetrics {
 							for _, m := range sm.Metrics {
 								switch m.Name {
+								case "redis.client.demo.pool.connections":
+									sawTotal = true
+									gauge, ok := m.Data.(metricdata.Gauge[int64])
+									if !ok || len(gauge.DataPoints) != 1 || m.Unit != "{connection}" {
+										t.Fatalf("unexpected pool connections metric: %#v", m)
+									}
+									point := gauge.DataPoints[0]
+									pool, _ := point.Attributes.Value("pool.name")
+									if point.Value != int64(stats.TotalConns) || pool.AsString() != "test-pool" {
+										t.Errorf("pool connections = %d for %q, want %d for test-pool", point.Value, pool.AsString(), stats.TotalConns)
+									}
 								case "db.client.connections.usage":
 									sum, ok := m.Data.(metricdata.Sum[int64])
 									if !ok {
@@ -128,6 +140,9 @@ func TestReportPoolStatsUsage(t *testing.T) {
 									hits = sum.DataPoints[0].Value
 								}
 							}
+						}
+						if !sawTotal {
+							t.Fatal("pool connections metric missing")
 						}
 						wantUsage := make(map[string]int64)
 						if !invalid {
