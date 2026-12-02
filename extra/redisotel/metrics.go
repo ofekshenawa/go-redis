@@ -197,6 +197,15 @@ func reportPoolStats(rdb poolStatsClient, conf *config) (metric.Registration, er
 		return nil, err
 	}
 
+	totalConns, err := conf.meter.Int64ObservableGauge(
+		"redis.client.demo.pool.connections",
+		metric.WithDescription("Current number of connections in the client pool."),
+		metric.WithUnit("{connection}"),
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	usage, err := conf.meter.Int64ObservableUpDownCounter(
 		"db.client.connections.usage",
 		metric.WithDescription("The number of connections that are currently in state described by the state attribute"),
@@ -251,6 +260,7 @@ func reportPoolStats(rdb poolStatsClient, conf *config) (metric.Registration, er
 		func(ctx context.Context, o metric.Observer) error {
 			stats := rdb.PoolStats()
 
+			o.ObserveInt64(totalConns, int64(stats.TotalConns), metric.WithAttributeSet(poolAttrs))
 			o.ObserveInt64(idleMax, int64(redisConf.MaxIdleConns), metric.WithAttributeSet(poolAttrs))
 			o.ObserveInt64(idleMin, int64(redisConf.MinIdleConns), metric.WithAttributeSet(poolAttrs))
 			o.ObserveInt64(connsMax, int64(redisConf.PoolSize), metric.WithAttributeSet(poolAttrs))
@@ -276,6 +286,7 @@ func reportPoolStats(rdb poolStatsClient, conf *config) (metric.Registration, er
 		idleMax,
 		idleMin,
 		connsMax,
+		totalConns,
 		usage,
 		waits,
 		waitsDuration,
